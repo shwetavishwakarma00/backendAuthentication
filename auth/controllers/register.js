@@ -15,16 +15,16 @@ export const UserRegister = async(req, res)=>{
             "SELECT id from users WHERE email = ?",
             [email]
         );
-        if (existUser){
-            return res.status(402).json({success:false, message:"user already exist"});
+        if (existUser.length > 0){
+            return res.status(409).json({success:false, message:"user already exist"});
         }
 
         // hash passwrod
-        const hashedPassword = await bcrypt.hash(passwrod, 10);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
 
         await db.execute(
-            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)", [name, email, password, role || "users" ]
+            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)", [name, email, hashedPassword, role || "user" ]
         );
         res.status(201).json({message: "user registered successfully"});
 
@@ -37,7 +37,7 @@ export const UserRegister = async(req, res)=>{
 
  export const Userlogin = async(req, res) => {
     try {
-        const {email, passwrod} = req.body;
+        const {email, password} = req.body;
 
         const [users] = await db.execute(                         //users is an array
             "SELECT * FROM users WHERE email = ?",
@@ -49,7 +49,7 @@ export const UserRegister = async(req, res)=>{
         }
         const user = users[0];
 
-        const isPasswordMatch = await bcrypt.compare(passwrod, user.passwrod);
+        const isPasswordMatch = await bcrypt.compare(password, user.password);
 
         if (!isPasswordMatch){
             return res.status(401).json({message: "Invalid credentials"});
